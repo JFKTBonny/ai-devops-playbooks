@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.log
+agent_audit.jsonl
+evals.xml
+plan.json
+tf.plan
+.terraform/
+*.tfstate*

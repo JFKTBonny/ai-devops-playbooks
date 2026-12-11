@@ -1,0 +1,5 @@
+[
+  {"service": "checkout", "version": "v2.41.0", "at": "2026-12-01T11:24:00Z", "author": "ci-bot", "change": "bump pg driver 15.2 -> 16.0; raise worker pool 8 -> 32"},
+  {"service": "search", "version": "v1.9.3", "at": "2026-12-01T09:02:00Z", "author": "ci-bot", "change": "copy update"},
+  {"service": "postgres-orders", "version": "config", "at": "2026-11-28T16:00:00Z", "author": "dba", "change": "max_connections 200"}
+]

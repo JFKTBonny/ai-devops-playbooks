@@ -1,0 +1,4 @@
+# Labs 01-04, 06-08 use only the Python standard library.
+mcp>=1.10        # lab 05
+pytest>=8        # tests
+pyyaml>=6        # manifest validation in CI

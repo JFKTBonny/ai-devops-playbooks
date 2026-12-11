@@ -1,0 +1,31 @@
+# Lab 07 in CI: real-model evals whenever prompts or eval cases change. Blocks merge on regression.
+name: llm-evals
+on:
+  pull_request:
+    paths: ["prompts/**", "labs/lab07-llm-evals-in-ci/**", "common/llm.py"]
+  workflow_dispatch:
+    inputs:
+      model: {description: "Model to evaluate", required: false}
+      provider: {description: "anthropic | groq | openai", required: false, default: anthropic}
+permissions:
+  contents: read
+  checks: write
+jobs:
+  evals:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LLM_PROVIDER: ${{ inputs.provider || 'anthropic' }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      LLM_MODEL: ${{ inputs.model || vars.LLM_MODEL }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with: {python-version: "3.12"}
+      - run: python labs/lab07-llm-evals-in-ci/run_evals.py --repeat 2 --junit evals.xml
+      - uses: mikepenz/action-junit-report@db71d41eb79864e25ab0337e395c352e84523afe # v4.3.1
+        if: always()
+        with: {report_paths: evals.xml, check_name: LLM evals}

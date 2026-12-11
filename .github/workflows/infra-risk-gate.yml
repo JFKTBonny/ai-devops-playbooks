@@ -1,0 +1,35 @@
+# Lab 08 in CI: plan -> hard policy (conftest) -> risk score -> label + gate. Plan-only OIDC role, never apply creds.
+name: infra-risk-gate
+on:
+  pull_request:
+    paths: ["terraform/**"]
+permissions:
+  contents: read
+  id-token: write        # OIDC to a PLAN-ONLY cloud role
+  pull-requests: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    # explicit `shell: bash` enables pipefail, so `plan_risk.py | tee` still fails the job on BLOCK (exit 2)
+    defaults: {run: {working-directory: terraform, shell: bash}}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: ${{ vars.TF_PLAN_ROLE_ARN }}   # read-only + state read
+          aws-region: eu-south-1
+      - run: terraform init -input=false && terraform plan -input=false -out tf.plan && terraform show -json tf.plan > plan.json
+      - name: Hard rules
+        run: docker run --rm -v "$PWD/..:/repo" -w /repo openpolicyagent/conftest:v0.56.0@sha256:9204b38318a7b4be4e49403d81a6c53ed81a99d0c3dd770a216a65edb9a412c7 test terraform/plan.json -p labs/lab08-ai-change-guardrails/policy
+      - name: Detect AI author
+        id: author
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BRANCH: ${{ github.head_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          if [[ "$AUTHOR" == *"[bot]" || "$BRANCH" == copilot/* || "$BRANCH" == claude/* || "$BRANCH" == ai/* || "$LABELS" == *ai-generated* ]]; then
+            echo "type=ai" >> "$GITHUB_OUTPUT"; else echo "type=human" >> "$GITHUB_OUTPUT"; fi
+      - name: Risk score
+        run: python ../labs/lab08-ai-change-guardrails/plan_risk.py plan.json --author-type ${{ steps.author.outputs.type }} | tee risk.txt

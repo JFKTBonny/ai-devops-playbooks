@@ -1,0 +1,4 @@
+LAST SEEN   TYPE      REASON      OBJECT                         MESSAGE
+14m         Normal    ScalingReplicaSet  deployment/payments     Scaled up replica set payments-6d8f9c7b5 to 2
+14m         Normal    Pulled      pod/payments-6d8f9c7b5-2xkqp   Container image "ghcr.io/acme/payments:v3.2.0" already present
+40s         Warning   BackOff     pod/payments-6d8f9c7b5-2xkqp   Back-off restarting failed container

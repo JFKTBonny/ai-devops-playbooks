@@ -1,0 +1,7 @@
+2026-12-01T11:30:58Z ERROR checkout db pool exhausted: 32/32 connections busy, waiting 5000ms
+2026-12-01T11:31:02Z ERROR checkout FATAL: remaining connection slots are reserved for non-replication superuser connections
+2026-12-01T11:31:03Z WARN  checkout retrying db connect attempt=3 DATABASE_URL=postgres://app:password=Sup3rS3cret!@orders-db:5432/orders
+2026-12-01T11:31:05Z ERROR checkout POST /api/checkout 503 latency_ms=5012
+2026-12-01T11:31:09Z INFO  checkout hpa scaled checkout from 6 to 10 replicas
+2026-12-01T11:31:15Z ERROR checkout FATAL: sorry, too many clients already
+2026-12-01T11:31:20Z ERROR checkout POST /api/checkout 503 latency_ms=5008 user=jane.doe@example.com

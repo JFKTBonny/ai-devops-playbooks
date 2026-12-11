@@ -1,0 +1,25 @@
+Name:         payments-6d8f9c7b5-2xkqp
+Namespace:    shop
+Labels:       app=payments
+Containers:
+  payments:
+    Image:          ghcr.io/acme/payments:v3.2.0
+    State:          Waiting
+      Reason:       CrashLoopBackOff
+    Last State:     Terminated
+      Reason:       OOMKilled
+      Exit Code:    137
+      Started:      Tue, 01 Dec 2026 11:40:02 +0000
+      Finished:     Tue, 01 Dec 2026 11:40:31 +0000
+    Restart Count:  7
+    Limits:
+      memory:  128Mi
+    Requests:
+      cpu:     100m
+      memory:  128Mi
+    Environment:
+      JAVA_OPTS:  -Xms256m -Xmx512m
+Events:
+  Type     Reason   Age                 From     Message
+  ----     ------   ----                ----     -------
+  Warning  BackOff  40s (x52 over 14m)  kubelet  Back-off restarting failed container payments

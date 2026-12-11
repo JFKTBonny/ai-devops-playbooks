@@ -1,0 +1,55 @@
+diff --git a/terraform/main.tf b/terraform/main.tf
+index 3b1c2a1..9f0e7d2 100644
+--- a/terraform/main.tf
++++ b/terraform/main.tf
+@@ -10,6 +10,28 @@ resource "aws_security_group" "api" {
+   name   = "api-sg"
+   vpc_id = var.vpc_id
++  ingress {
++    from_port   = 22
++    to_port     = 22
++    protocol    = "tcp"
++    cidr_blocks = ["0.0.0.0/0"]
++  }
+ }
++
++resource "aws_instance" "worker" {
++  ami           = data.aws_ami.al2023.id
++  instance_type = "x1e.8xlarge"
++}
++
++resource "aws_db_instance" "orders" {
++  engine               = "postgres"
++  instance_class       = "db.t4g.medium"
++  publicly_accessible  = true
++  skip_final_snapshot  = true
++}
+diff --git a/k8s/deployment.yaml b/k8s/deployment.yaml
+new file mode 100644
+--- /dev/null
++++ b/k8s/deployment.yaml
+@@ -0,0 +1,18 @@
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: api
++spec:
++  replicas: 1
++  selector:
++    matchLabels: {app: api}
++  template:
++    metadata:
++      labels: {app: api}
++    spec:
++      containers:
++        - name: api
++          image: ghcr.io/acme/api:latest
++          securityContext:
++            privileged: true
++          ports: [{containerPort: 8080}]
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -1 +1,2 @@
+ # app
++Docs change, ignored by the reviewer.

@@ -1,0 +1,3 @@
+NAME                        CPU(cores)   MEMORY(bytes)
+frontend-5c4b8d9f7-abcde    12m          96Mi
+redis-0                     4m           31Mi

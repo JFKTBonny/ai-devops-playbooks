@@ -1,0 +1,25 @@
+# PrometheusRule for LLM serving. The 4 golden signals, adapted for LLMs.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: llm-serving
+  namespace: llm
+spec:
+  groups:
+    - name: llm.rules
+      rules:
+        - alert: LLMQueueBacklog
+          expr: sum(vllm:num_requests_waiting) > 20
+          for: 5m
+          labels: {severity: warning}
+          annotations: {summary: "LLM requests queueing; scale out or shed load"}
+        - alert: LLMKVCacheSaturated
+          expr: max(vllm:gpu_cache_usage_perc) > 0.95
+          for: 10m
+          labels: {severity: warning}
+          annotations: {summary: "KV cache >95%: preemptions likely, latency will spike"}
+        - alert: LLMHighTimeToFirstToken
+          expr: histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) > 2
+          for: 10m
+          labels: {severity: page}
+          annotations: {summary: "p95 TTFT > 2s, users perceive the assistant as hung"}

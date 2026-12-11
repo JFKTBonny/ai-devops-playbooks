@@ -1,0 +1,95 @@
+# GPU serving with vLLM's OpenAI-compatible server. Requires NVIDIA GPU Operator / device plugin.
+#   kubectl create secret generic hf-token -n llm --from-literal=token=hf_xxx   (only for gated models)
+#   kubectl apply -f vllm/vllm.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm
+  namespace: llm
+  labels: {app: vllm}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: vllm}
+  template:
+    metadata:
+      labels: {app: vllm}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      terminationGracePeriodSeconds: 120      # let in-flight generations finish
+      nodeSelector:
+        nvidia.com/gpu.present: "true"
+      tolerations:
+        - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:v0.10.1     # pin; check release notes before bumping
+          args:
+            - --model=Qwen/Qwen2.5-7B-Instruct
+            - --max-model-len=16384
+            - --gpu-memory-utilization=0.90
+            - --max-num-seqs=64
+            - --enable-prefix-caching          # big win for repeated system prompts (all our labs!)
+            - --served-model-name=ops-llm
+          env:
+            - name: HF_TOKEN
+              valueFrom: {secretKeyRef: {name: hf-token, key: token, optional: true}}
+          ports: [{containerPort: 8000, name: http}]
+          resources:
+            requests: {cpu: "4", memory: 24Gi, nvidia.com/gpu: 1}
+            limits: {memory: 32Gi, nvidia.com/gpu: 1}
+          startupProbe:                       # model download + load can take minutes
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 90
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+          volumeMounts:
+            - {name: hf-cache, mountPath: /root/.cache/huggingface}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - name: hf-cache
+          persistentVolumeClaim: {claimName: hf-cache}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 8Gi}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hf-cache
+  namespace: llm
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 100Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm
+  namespace: llm
+spec:
+  selector: {app: vllm}
+  ports: [{port: 8000, targetPort: http, name: http}]
+---
+# Scale on QUEUE DEPTH, not CPU. GPU pods are CPU-idle while saturated; CPU-based HPA never fires.
+# Requires KEDA (https://keda.sh) and Prometheus scraping the pods.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: vllm
+  namespace: llm
+spec:
+  scaleTargetRef: {name: vllm}
+  minReplicaCount: 1
+  maxReplicaCount: 4
+  cooldownPeriod: 600                 # GPUs are slow to start; don't flap
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus-operated.monitoring:9090
+        query: sum(vllm:num_requests_waiting{namespace="llm"})
+        threshold: "8"

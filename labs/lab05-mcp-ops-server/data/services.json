@@ -1,0 +1,8 @@
+{
+  "checkout": {"owner": "team-payments", "oncall": "#payments-oncall", "tier": 1, "slo": {"availability": 99.9, "p95_latency_ms": 400},
+               "deps": ["orders-db", "redis", "payments"], "repo": "github.com/acme/checkout", "dashboard": "https://grafana.example.com/d/checkout"},
+  "payments": {"owner": "team-payments", "oncall": "#payments-oncall", "tier": 1, "slo": {"availability": 99.95, "p95_latency_ms": 300},
+               "deps": ["stripe-api", "fraud-model"], "repo": "github.com/acme/payments", "dashboard": "https://grafana.example.com/d/payments"},
+  "search":   {"owner": "team-discovery", "oncall": "#discovery-oncall", "tier": 2, "slo": {"availability": 99.5, "p95_latency_ms": 800},
+               "deps": ["opensearch"], "repo": "github.com/acme/search", "dashboard": "https://grafana.example.com/d/search"}
+}

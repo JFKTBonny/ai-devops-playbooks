@@ -1,0 +1,11 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {"address": "aws_cloudwatch_log_group.api", "type": "aws_cloudwatch_log_group",
+     "change": {"actions": ["update"], "before": {"retention_in_days": 0}, "after": {"retention_in_days": 30, "tags": {"team": "payments"}}}},
+    {"address": "aws_ssm_parameter.feature_x", "type": "aws_ssm_parameter",
+     "change": {"actions": ["create"], "before": null, "after": {"name": "/api/feature_x", "type": "String", "value": "on"}}},
+    {"address": "aws_s3_bucket.logs", "type": "aws_s3_bucket",
+     "change": {"actions": ["no-op"], "before": {}, "after": {}}}
+  ]
+}

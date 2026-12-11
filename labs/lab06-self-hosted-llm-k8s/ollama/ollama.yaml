@@ -1,0 +1,84 @@
+# CPU-friendly: runs on kind/minikube/laptop. Good for dev, CI evals, air-gapped log summarisation.
+#   kubectl apply -f ollama/ollama.yaml
+#   kubectl -n llm exec deploy/ollama -- ollama pull qwen2.5:1.5b      # small model for CPU
+#   kubectl -n llm port-forward svc/ollama 11434:11434
+#   LLM_PROVIDER=ollama LLM_MODEL=qwen2.5:1.5b python labs/lab03-incident-triage/triage.py ...
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: llm
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-models
+  namespace: llm
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama
+  namespace: llm
+spec:
+  replicas: 1
+  strategy: {type: Recreate}          # RWO volume -> no surge
+  selector:
+    matchLabels: {app: ollama}
+  template:
+    metadata:
+      labels: {app: ollama}
+    spec:
+      securityContext:
+        runAsNonRoot: false            # ollama image runs as root by default; build a non-root image for prod
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.11.4  # pin; bump deliberately
+          ports: [{containerPort: 11434, name: http}]
+          env:
+            - {name: OLLAMA_KEEP_ALIVE, value: "24h"}     # keep model in RAM, avoid cold loads
+            - {name: OLLAMA_NUM_PARALLEL, value: "2"}
+          resources:
+            requests: {cpu: "2", memory: 4Gi}
+            limits: {memory: 8Gi}
+          readinessProbe:
+            httpGet: {path: /api/tags, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /api/tags, port: http}
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - {name: models, mountPath: /root/.ollama}
+      volumes:
+        - name: models
+          persistentVolumeClaim: {claimName: ollama-models}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+  namespace: llm
+spec:
+  selector: {app: ollama}
+  ports: [{port: 11434, targetPort: http, name: http}]
+---
+# Only pods labelled llm-client=true (any namespace) may call the model. No egress needed after model pull.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ollama-ingress
+  namespace: llm
+spec:
+  podSelector: {matchLabels: {app: ollama}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {}
+          podSelector: {matchLabels: {llm-client: "true"}}
+      ports: [{port: 11434}]

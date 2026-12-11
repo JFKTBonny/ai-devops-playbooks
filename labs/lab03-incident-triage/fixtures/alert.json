@@ -1,0 +1,7 @@
+{
+  "status": "firing",
+  "labels": {"alertname": "HighErrorRate", "service": "checkout", "namespace": "shop", "severity": "page", "cluster": "prod-eu-1"},
+  "annotations": {"summary": "checkout 5xx rate 12% (SLO 99.5%)", "dashboard": "https://grafana.example.com/d/checkout"},
+  "startsAt": "2026-12-01T11:31:00Z",
+  "values": {"error_rate": 0.12, "p95_latency_ms": 4200, "burn_rate_1h": 24.0}
+}

@@ -1,0 +1,48 @@
+# Read-only identity for AI agents. Defence in depth: even if the guard in agent.py had a bug,
+# the API server would still refuse writes. Note: secrets are deliberately NOT readable.
+#   kubectl apply -f rbac-readonly.yaml
+#   kubectl -n shop create token ai-agent --duration=1h   # short-lived token, then build a kubeconfig from it
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ai-agent
+  namespace: shop
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ai-agent-readonly
+  namespace: shop
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log, services, endpoints, events, configmaps, persistentvolumeclaims, replicationcontrollers]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, statefulsets, daemonsets]
+    verbs: [get, list, watch]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, networkpolicies]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ai-agent-readonly
+  namespace: shop
+subjects:
+  - kind: ServiceAccount
+    name: ai-agent
+    namespace: shop
+roleRef:
+  kind: Role
+  name: ai-agent-readonly
+  apiGroup: rbac.authorization.k8s.io

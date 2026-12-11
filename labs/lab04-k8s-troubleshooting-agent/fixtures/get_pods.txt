@@ -1,0 +1,5 @@
+NAME                        READY   STATUS             RESTARTS       AGE
+payments-6d8f9c7b5-2xkqp    0/1     CrashLoopBackOff   7 (42s ago)    14m
+payments-6d8f9c7b5-9wzlm    0/1     CrashLoopBackOff   7 (38s ago)    14m
+frontend-5c4b8d9f7-abcde    1/1     Running            0              3d
+redis-0                     1/1     Running            0              12d
